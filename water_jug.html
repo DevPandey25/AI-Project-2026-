@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>💧 Water Jug Problem — AI Quest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+  :root { --bg:#050510; --accent:#00e5ff; --accent2:#0088aa; --text:#e8eaf6; --dim:#7986cb; --card:rgba(0,229,255,.06); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+  canvas#bg{position:fixed;inset:0;z-index:0;opacity:.4}
+
+  /* NAV */
+  nav{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid rgba(0,229,255,.12)}
+  nav a{color:var(--dim);text-decoration:none;font-size:.85rem;letter-spacing:2px}
+  nav a:hover{color:var(--accent)}
+  nav span{color:var(--accent);font-family:'Orbitron',monospace;font-size:.9rem}
+
+  /* LAYOUT */
+  .page{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:30px 24px}
+  h1{font-family:'Orbitron',monospace;font-size:2rem;background:linear-gradient(90deg,var(--accent),#0ff8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .subtitle{color:var(--dim);font-size:.95rem;letter-spacing:2px;margin-bottom:30px}
+
+  /* CONTROLS ROW */
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:28px;align-items:flex-end}
+  .ctrl-group{display:flex;flex-direction:column;gap:6px}
+  label{font-size:.75rem;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+  input[type=number]{background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.3);color:var(--text);
+    border-radius:8px;padding:8px 14px;font-family:'Rajdhani',sans-serif;font-size:1rem;width:100px;outline:none}
+  input:focus{border-color:var(--accent);box-shadow:0 0 12px var(--accent)44}
+  .btn{padding:10px 22px;border-radius:30px;border:1px solid var(--accent)66;background:rgba(0,229,255,.12);
+    color:var(--accent);font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:2px;cursor:pointer;
+    transition:all .2s;white-space:nowrap}
+  .btn:hover{background:rgba(0,229,255,.25);box-shadow:0 0 20px var(--accent)44}
+  .btn.primary{background:rgba(0,229,255,.22);border-color:var(--accent)}
+  .btn.danger{border-color:#ff4081;background:rgba(255,64,129,.1);color:#ff4081}
+  .btn.danger:hover{background:rgba(255,64,129,.25)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* MAIN GAME AREA */
+  .game-area{display:grid;grid-template-columns:1fr 340px;gap:24px}
+  @media(max-width:800px){.game-area{grid-template-columns:1fr}}
+
+  /* JUG CANVAS */
+  .jug-stage{background:var(--card);border:1px solid rgba(0,229,255,.15);border-radius:20px;
+    padding:30px;display:flex;flex-direction:column;align-items:center;gap:20px}
+  canvas#jugCanvas{border-radius:12px}
+
+  /* ACTION BUTTONS */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+  .act-btn{padding:10px;border-radius:10px;border:1px solid rgba(0,229,255,.25);background:rgba(0,229,255,.06);
+    color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.88rem;cursor:pointer;transition:all .2s;text-align:center}
+  .act-btn:hover{background:rgba(0,229,255,.18);border-color:var(--accent);color:var(--accent)}
+  .act-btn:disabled{opacity:.3;cursor:not-allowed}
+
+  /* SIDE PANEL */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid rgba(0,229,255,.12);border-radius:16px;padding:18px}
+  .panel h3{font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .stat-row:last-child{border-bottom:none}
+  .stat-label{font-size:.82rem;color:var(--dim)}
+  .stat-val{font-family:'Orbitron',monospace;font-size:.88rem;color:var(--accent)}
+
+  /* LOG */
+  .log{height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .log::-webkit-scrollbar{width:4px}
+  .log::-webkit-scrollbar-thumb{background:var(--accent)44;border-radius:2px}
+  .log-entry{font-size:.78rem;padding:5px 8px;border-radius:6px;border-left:2px solid transparent;line-height:1.4}
+  .log-entry.move{border-color:var(--accent);background:rgba(0,229,255,.05);color:var(--text)}
+  .log-entry.ai{border-color:#aa00ff;background:rgba(170,0,255,.05);color:#cc88ff}
+  .log-entry.win{border-color:#00e676;background:rgba(0,230,118,.08);color:#00e676}
+  .log-entry.error{border-color:#ff4081;color:#ff8aab}
+
+  /* SPEED */
+  .speed-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+
+  /* WIN overlay */
+  #winOverlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(5,5,16,.85);
+    align-items:center;justify-content:center;flex-direction:column;gap:16px}
+  #winOverlay.show{display:flex}
+  #winOverlay h2{font-family:'Orbitron',monospace;font-size:2.5rem;color:#00e676;
+    text-shadow:0 0 30px #00e676;animation:pulse 1s ease infinite alternate}
+  @keyframes pulse{from{text-shadow:0 0 20px #00e676}to{text-shadow:0 0 50px #00e676,0 0 80px #00e67644}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<nav>
+  <a href="index.html">← HOME</a>
+  <span> / 💧 WATER JUG PROBLEM</span>
+</nav>
+
+<div class="page">
+  <h1>💧 Water Jug Problem</h1>
+  <p class="subtitle">BFS State Space Search — Find the shortest path to the target</p>
+
+  <!-- CONFIG ROW -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Jug A Capacity</label>
+      <input type="number" id="capA" value="4" min="1" max="20"/>
+    </div>
+    <div class="ctrl-group">
+      <label>Jug B Capacity</label>
+      <input type="number" id="capB" value="3" min="1" max="20"/>
+    </div>
+    <div class="ctrl-group">
+      <label>Target Amount</label>
+      <input type="number" id="target" value="2" min="0" max="20"/>
+    </div>
+    <button class="btn primary" onclick="initGame()">⚡ SET PUZZLE</button>
+    <button class="btn" id="solveBtn" onclick="solveAI()">🤖 AI SOLVE</button>
+    <button class="btn danger" onclick="resetGame()">↺ RESET</button>
+  </div>
+
+  <div class="game-area">
+    <!-- JUG STAGE -->
+    <div class="jug-stage">
+      <canvas id="jugCanvas" width="460" height="320"></canvas>
+      <div class="actions">
+        <button class="act-btn" onclick="doAction('fillA')">Fill Jug A</button>
+        <button class="act-btn" onclick="doAction('fillB')">Fill Jug B</button>
+        <button class="act-btn" onclick="doAction('emptyA')">Empty Jug A</button>
+        <button class="act-btn" onclick="doAction('emptyB')">Empty Jug B</button>
+        <button class="act-btn" onclick="doAction('pourAB')">A → B</button>
+        <button class="act-btn" onclick="doAction('pourBA')">B → A</button>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="side">
+      <div class="panel">
+        <h3>📊 Statistics</h3>
+        <div class="stat-row"><span class="stat-label">Jug A</span><span class="stat-val" id="sA">0 / 4</span></div>
+        <div class="stat-row"><span class="stat-label">Jug B</span><span class="stat-val" id="sB">0 / 3</span></div>
+        <div class="stat-row"><span class="stat-label">Target</span><span class="stat-val" id="sT">2</span></div>
+        <div class="stat-row"><span class="stat-label">Steps Taken</span><span class="stat-val" id="sSteps">0</span></div>
+        <div class="stat-row"><span class="stat-label">BFS States Explored</span><span class="stat-val" id="sBFS">—</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>⚙️ AI Speed</h3>
+        <div class="speed-row">
+          <span class="stat-label">Slow</span>
+          <input type="range" id="speed" min="200" max="2000" value="800" step="100"/>
+          <span class="stat-label">Fast</span>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1">
+        <h3>📜 Move Log</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div id="winOverlay">
+  <div style="font-size:4rem">🎉</div>
+  <h2>SOLVED!</h2>
+  <p id="winMsg" style="color:#aaa;font-size:1.1rem;letter-spacing:2px"></p>
+  <button class="btn primary" onclick="document.getElementById('winOverlay').classList.remove('show')">CONTINUE</button>
+</div>
+
+<script>
+/* ── Background canvas ──────────────────────────── */
+const bgCv = document.getElementById('bg');
+const bgCtx = bgCv.getContext('2d');
+let bgW, bgH, bgPs = [];
+function bgResize(){bgCv.width=bgW=innerWidth;bgCv.height=bgH=innerHeight;
+  bgPs=Array.from({length:80},()=>({x:Math.random()*bgW,y:Math.random()*bgH,r:Math.random()*1.2+.2,s:Math.random()*.3+.05,o:Math.random()*.5+.1,p:Math.random()*6.28}));
+}
+function bgDraw(){bgCtx.clearRect(0,0,bgW,bgH);bgPs.forEach(p=>{p.p+=p.s*.015;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);bgCtx.fillStyle=`rgba(0,229,255,${p.o*(.5+.5*Math.sin(p.p))})`;bgCtx.fill();});requestAnimationFrame(bgDraw);}
+bgResize();window.addEventListener('resize',bgResize);bgDraw();
+
+/* ── Game State ─────────────────────────────────── */
+let capA=4, capB=3, tgt=2, wA=0, wB=0, steps=0;
+let aiRunning=false, aiSolPath=[], aiIdx=0, aiTimer=null;
+const cv=document.getElementById('jugCanvas');
+const cx=cv.getContext('2d');
+
+function initGame(){
+  capA=+document.getElementById('capA').value||4;
+  capB=+document.getElementById('capB').value||3;
+  tgt=+document.getElementById('target').value||2;
+  wA=0; wB=0; steps=0;
+  if(aiTimer){clearInterval(aiTimer);aiTimer=null;aiRunning=false;}
+  clearLog();
+  log('Game initialised — Jug A:'+capA+' Jug B:'+capB+' Target:'+tgt,'move');
+  updateStats(); draw();
+}
+
+function resetGame(){wA=0;wB=0;steps=0;if(aiTimer){clearInterval(aiTimer);aiTimer=null;aiRunning=false;}clearLog();log('Board reset','move');updateStats();draw();}
+
+/* ── BFS Solver ─────────────────────────────────── */
+function bfsSolve(cA,cB,goal){
+  const start=[0,0];
+  const queue=[start];
+  const visited=new Set();
+  const parent={[`${0},${0}`]:null};
+  visited.add('0,0');
+  while(queue.length){
+    const [a,b]=queue.shift();
+    if(a===goal||b===goal){
+      // Reconstruct path
+      const path=[];let cur=`${a},${b}`;
+      while(cur){path.unshift(cur.split(',').map(Number));cur=parent[cur];}
+      return {path,explored:visited.size};
+    }
+    const next=[
+      [cA,b],[a,cB],[0,b],[a,0],
+      [Math.min(cA,a+b),Math.max(0,b-(cA-a))],
+      [Math.max(0,a-(cB-b)),Math.min(cB,a+b)]
+    ];
+    for(const [na,nb] of next){
+      const key=`${na},${nb}`;
+      if(!visited.has(key)){visited.add(key);parent[key]=`${a},${b}`;queue.push([na,nb]);}
+    }
+  }
+  return null;
+}
+
+async function solveAI(){
+  if(aiRunning)return;
+  const res=bfsSolve(capA,capB,tgt);
+  if(!res){log('❌ No solution exists for these values!','error');return;}
+  document.getElementById('sBFS').textContent=res.explored;
+  log(`🤖 BFS found solution in ${res.path.length-1} steps (${res.explored} states explored)`,'ai');
+  aiRunning=true;
+  document.getElementById('solveBtn').disabled=true;
+  wA=0;wB=0;steps=0;updateStats();draw();
+  let i=1;
+  const delay=()=>2200-+document.getElementById('speed').value;
+  aiTimer=setInterval(()=>{
+    if(i>=res.path.length){clearInterval(aiTimer);aiTimer=null;aiRunning=false;
+      document.getElementById('solveBtn').disabled=false;return;}
+    const [na,nb]=res.path[i];
+    const desc=describeMove(wA,wB,na,nb);
+    wA=na;wB=nb;steps++;
+    log(`Step ${steps}: ${desc}`,'ai');
+    updateStats();draw();
+    if(wA===tgt||wB===tgt){checkWin();}
+    i++;
+  },delay());
+}
+
+function describeMove(oa,ob,na,nb){
+  if(na===capA&&ob===nb)return `Fill Jug A → (${na},${nb})`;
+  if(ob===capB&&oa===na)return `Fill Jug B → (${na},${nb})`;
+  if(na===0&&ob===nb)return `Empty Jug A → (${na},${nb})`;
+  if(nb===0&&oa===na)return `Empty Jug B → (${na},${nb})`;
+  if(na<oa)return `Pour A→B → (${na},${nb})`;
+  return `Pour B→A → (${na},${nb})`;
+}
+
+/* ── Manual Actions ─────────────────────────────── */
+function doAction(act){
+  if(aiRunning)return;
+  let na=wA,nb=wB;
+  if(act==='fillA')na=capA;
+  else if(act==='fillB')nb=capB;
+  else if(act==='emptyA')na=0;
+  else if(act==='emptyB')nb=0;
+  else if(act==='pourAB'){const p=Math.min(wA,capB-wB);na=wA-p;nb=wB+p;}
+  else if(act==='pourBA'){const p=Math.min(wB,capA-wA);nb=wB-p;na=wA+p;}
+  if(na===wA&&nb===wB){log('No change — invalid move','error');return;}
+  wA=na;wB=nb;steps++;
+  log(`Step ${steps}: ${describeMove(...[na,nb,na,nb])} → A=${wA} B=${wB}`,'move');
+  updateStats();draw();checkWin();
+}
+
+function checkWin(){
+  if(wA===tgt||wB===tgt){
+    log(`🎉 TARGET ${tgt}L REACHED in ${steps} steps!`,'win');
+    document.getElementById('winMsg').textContent=`Target ${tgt}L reached in ${steps} moves!`;
+    document.getElementById('winOverlay').classList.add('show');
+  }
+}
+
+/* ── UI Updates ──────────────────────────────────── */
+function updateStats(){
+  document.getElementById('sA').textContent=`${wA} / ${capA}`;
+  document.getElementById('sB').textContent=`${wB} / ${capB}`;
+  document.getElementById('sT').textContent=tgt;
+  document.getElementById('sSteps').textContent=steps;
+}
+function log(msg,type='move'){
+  const d=document.getElementById('log');
+  const el=document.createElement('div');
+  el.className=`log-entry ${type}`;el.textContent=msg;d.appendChild(el);d.scrollTop=d.scrollHeight;
+}
+function clearLog(){document.getElementById('log').innerHTML='';}
+
+/* ── Draw Jugs ───────────────────────────────────── */
+function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  drawJug(100,30,80,260,capA,wA,'#00e5ff','A');
+  drawJug(280,30,80,260,capB,wB,'#aa00ff','B');
+  // Target indicator
+  cx.font='bold 14px Orbitron';cx.fillStyle='#ffd700';cx.textAlign='center';
+  cx.fillText(`TARGET: ${tgt}L`,230,310);
+  // Labels
+  cx.font='13px Rajdhani';cx.fillStyle='#7986cb';cx.textAlign='center';
+  cx.fillText(`Capacity: ${capA}L`,140,300);
+  cx.fillText(`Capacity: ${capB}L`,320,300);
+}
+
+function drawJug(x,y,w,h,cap,cur,color,label){
+  const pct=cap>0?cur/cap:0;
+  // Shadow glow
+  cx.shadowBlur=20;cx.shadowColor=color;
+  // Jug outline
+  cx.beginPath();cx.roundRect(x,y,w,h,12);
+  cx.strokeStyle=color+'88';cx.lineWidth=2;cx.stroke();
+  cx.shadowBlur=0;
+  // Water fill with animation shimmer
+  const fillH=pct*h;
+  const gy=cx.createLinearGradient(x,y+h-fillH,x,y+h);
+  gy.addColorStop(0,color+'99');gy.addColorStop(1,color+'44');
+  cx.fillStyle=gy;
+  const t=Date.now()/1000;
+  cx.beginPath();
+  const waveY=y+h-fillH;
+  cx.moveTo(x,waveY);
+  for(let i=0;i<=w;i+=4){
+    const wave=Math.sin((i/w*Math.PI*4)+t*2)*2;
+    cx.lineTo(x+i,waveY+wave);
+  }
+  cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath();cx.fill();
+  // Level text
+  cx.font='bold 22px Orbitron';cx.fillStyle='#fff';cx.textAlign='center';
+  cx.shadowBlur=10;cx.shadowColor=color;
+  cx.fillText(`${cur}L`,x+w/2,y+h/2+8);cx.shadowBlur=0;
+  // Label
+  cx.font='bold 16px Orbitron';cx.fillStyle=color;cx.textAlign='center';
+  cx.fillText(`JUG ${label}`,x+w/2,y-10);
+  // Tick marks
+  for(let i=0;i<=cap;i++){
+    const ty=y+h-i*(h/cap);
+    cx.beginPath();cx.moveTo(x-8,ty);cx.lineTo(x,ty);
+    cx.strokeStyle=i===cur?'#fff':color+'55';cx.lineWidth=1;cx.stroke();
+    if(i%Math.max(1,Math.floor(cap/5))===0){
+      cx.font='10px Rajdhani';cx.fillStyle=color+'aa';cx.textAlign='right';
+      cx.fillText(i,x-10,ty+4);
+    }
+  }
+  // Target marker on jug if target fits in capacity
+  if(tgt<=cap){
+    const ty=y+h-tgt*(h/cap);
+    cx.beginPath();cx.moveTo(x-4,ty);cx.lineTo(x+w+4,ty);
+    cx.strokeStyle='#ffd70088';cx.lineWidth=1.5;cx.setLineDash([4,3]);cx.stroke();cx.setLineDash([]);
+  }
+  // Animate redraw for wave effect
+  requestAnimationFrame(draw);
+}
+
+initGame();
+</script>
+</body>
+</html>

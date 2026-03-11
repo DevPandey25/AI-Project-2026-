@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>🤖 Vacuum World — AI Quest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+  :root{--bg:#050510;--accent:#ff4081;--text:#e8eaf6;--dim:#7986cb;--card:rgba(255,64,129,.05)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+  canvas#bg{position:fixed;inset:0;z-index:0;opacity:.3}
+  nav{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid rgba(255,64,129,.15)}
+  nav a{color:var(--dim);text-decoration:none;font-size:.85rem;letter-spacing:2px}nav a:hover{color:var(--accent)}
+  nav span{color:var(--accent);font-family:'Orbitron',monospace;font-size:.9rem}
+  .page{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:30px 24px}
+  h1{font-family:'Orbitron',monospace;font-size:2rem;background:linear-gradient(90deg,#ff4081,#ff80ab);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .subtitle{color:var(--dim);font-size:.95rem;letter-spacing:2px;margin-bottom:28px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:26px;align-items:flex-end}
+  label{font-size:.75rem;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+  select,input[type=number]{background:rgba(255,64,129,.1);border:1px solid rgba(255,64,129,.35);color:var(--text);
+    border-radius:8px;padding:8px 14px;font-family:'Rajdhani',sans-serif;font-size:.95rem;outline:none}
+  select option{background:#111}
+  .btn{padding:10px 22px;border-radius:30px;border:1px solid var(--accent)66;background:rgba(255,64,129,.1);
+    color:var(--accent);font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:2px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn:hover{background:rgba(255,64,129,.25);box-shadow:0 0 20px var(--accent)44}
+  .btn.primary{background:rgba(255,64,129,.2)}
+  .btn.danger{border-color:#ff6d00;background:rgba(255,109,0,.1);color:#ff6d00}
+  .btn.go{border-color:#00e676;background:rgba(0,230,118,.1);color:#00e676}
+  .btn.go:hover{background:rgba(0,230,118,.25)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .game-area{display:grid;grid-template-columns:1fr 310px;gap:24px}
+  @media(max-width:800px){.game-area{grid-template-columns:1fr}}
+  .grid-wrap{background:var(--card);border:1px solid rgba(255,64,129,.18);border-radius:20px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  #gridCanvas{border-radius:14px;cursor:pointer}
+  .arrow-keys{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px;margin-top:4px}
+  .arw{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:10px;
+    border:1px solid rgba(255,64,129,.35);background:rgba(255,64,129,.08);color:var(--accent);
+    font-size:1.3rem;cursor:pointer;transition:all .2s;user-select:none}
+  .arw:hover{background:rgba(255,64,129,.25);box-shadow:0 0 15px var(--accent)44}
+  .arw.empty{border:none;background:none;cursor:default;pointer-events:none}
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid rgba(255,64,129,.14);border-radius:16px;padding:18px}
+  .panel h3{font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .stat-row:last-child{border-bottom:none}
+  .stat-label{font-size:.82rem;color:var(--dim)}
+  .stat-val{font-family:'Orbitron',monospace;font-size:.88rem;color:var(--accent)}
+  .log{height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .log::-webkit-scrollbar{width:4px}
+  .log::-webkit-scrollbar-thumb{background:var(--accent)44;border-radius:2px}
+  .log-entry{font-size:.78rem;padding:5px 8px;border-radius:6px;border-left:2px solid transparent}
+  .log-entry.move{border-color:var(--accent);background:rgba(255,64,129,.05);color:#ff80ab}
+  .log-entry.clean{border-color:#00e676;background:rgba(0,230,118,.05);color:#88ffcc}
+  .log-entry.ai{border-color:#aa00ff;color:#cc88ff}
+  .log-entry.win{border-color:#ffd700;background:rgba(255,215,0,.08);color:#ffd700}
+  .log-entry.info{border-color:var(--dim);color:var(--dim)}
+  .perception-box{background:rgba(255,64,129,.08);border:1px solid rgba(255,64,129,.25);border-radius:10px;padding:12px;text-align:center}
+  .perception-box .big{font-size:2rem;margin-bottom:4px}
+  .perception-box p{font-size:.8rem;color:var(--dim)}
+  .speed-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+  .leg-item{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--dim)}
+  .leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav><a href="index.html">← HOME</a><span>/ 🤖 VACUUM WORLD PROBLEM</span></nav>
+<div class="page">
+  <h1>🤖 Vacuum World</h1>
+  <p class="subtitle">Simple Reflex Agent — Clean all dirty cells using perception + action</p>
+
+  <div class="controls">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label>Grid Size</label>
+      <select id="gridSize">
+        <option value="2">2 × 2</option>
+        <option value="3" selected>3 × 3</option>
+        <option value="4">4 × 4</option>
+        <option value="5">5 × 5</option>
+      </select>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label>Dirt %</label>
+      <input type="number" id="dirtPct" value="60" min="10" max="100" style="width:80px"/>
+    </div>
+    <button class="btn primary" onclick="initGame()">⚡ NEW GRID</button>
+    <button class="btn go" id="runBtn" onclick="runAgent()">▶ RUN AGENT</button>
+    <button class="btn" id="stepBtn" onclick="stepAgent()">⏭ STEP</button>
+    <button class="btn danger" onclick="initGame()">↺ RESET</button>
+  </div>
+
+  <div class="game-area">
+    <div class="grid-wrap">
+      <canvas id="gridCanvas"></canvas>
+      <p style="color:var(--dim);font-size:.82rem">Click cells to toggle dirt &nbsp;|&nbsp; Arrow keys / buttons to move</p>
+      <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+        <div class="arrow-keys">
+          <div class="arw empty"></div>
+          <div class="arw" onclick="manualMove('up')">↑</div>
+          <div class="arw empty"></div>
+          <div class="arw" onclick="manualMove('left')">←</div>
+          <div class="arw" onclick="manualMove('down')">↓</div>
+          <div class="arw" onclick="manualMove('right')">→</div>
+        </div>
+        <div class="perception-box">
+          <div class="big" id="percept">🟫</div>
+          <p>Current Perception</p>
+          <p id="perceptText" style="color:var(--accent);font-weight:600;margin-top:4px">—</p>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#3a2010"></div> Dirty</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#0d2a1a"></div> Clean</div>
+        <div class="leg-item"><span>🤖</span> Agent</div>
+        <div class="leg-item"><span>💨</span> Just cleaned</div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h3>📊 Statistics</h3>
+        <div class="stat-row"><span class="stat-label">Agent Position</span><span class="stat-val" id="sPos">(0,0)</span></div>
+        <div class="stat-row"><span class="stat-label">Dirty Cells</span><span class="stat-val" id="sDirty">—</span></div>
+        <div class="stat-row"><span class="stat-label">Cleaned</span><span class="stat-val" id="sCleaned">0</span></div>
+        <div class="stat-row"><span class="stat-label">Steps Taken</span><span class="stat-val" id="sSteps">0</span></div>
+        <div class="stat-row"><span class="stat-label">Agent Type</span><span class="stat-val">REFLEX</span></div>
+        <div class="stat-row"><span class="stat-label">Status</span><span class="stat-val" id="sStatus">Ready</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>⚙️ Speed</h3>
+        <div class="speed-row">
+          <span class="stat-label">Slow</span>
+          <input type="range" id="speed" min="100" max="1500" value="600" step="50"/>
+          <span class="stat-label">Fast</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>🧠 Agent Program</h3>
+        <pre style="font-size:.72rem;color:#88ffcc;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;line-height:1.7;overflow-x:auto">REFLEX_AGENT(percept):
+  if DIRTY(percept):
+    return CLEAN
+  else if can_go(RIGHT):
+    return RIGHT
+  elif can_go(DOWN):
+    row++
+    return LEFT/RIGHT
+  else:
+    return STOP</pre>
+      </div>
+
+      <div class="panel" style="flex:1">
+        <h3>📜 Agent Log</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* BG */
+const bgCv=document.getElementById('bg');const bgCtx=bgCv.getContext('2d');
+(function(){bgCv.width=innerWidth;bgCv.height=innerHeight;
+  const ps=Array.from({length:50},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.2+.3,p:Math.random()*6.28,s:Math.random()*.3+.05}));
+  (function d(){bgCtx.clearRect(0,0,bgCv.width,bgCv.height);ps.forEach(p=>{p.p+=p.s*.02;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);bgCtx.fillStyle=`rgba(255,64,129,${.25+.25*Math.sin(p.p)})`;bgCtx.fill();});requestAnimationFrame(d);})();
+})();
+
+/* STATE */
+let N=3, grid=[], agentR=0, agentC=0, steps=0, cleaned=0;
+let aiRunning=false, aiTimer=null, justCleaned=null;
+const cv=document.getElementById('gridCanvas');
+const cx=cv.getContext('2d');
+const CELL=70;
+
+/* KEYBOARD */
+window.addEventListener('keydown',e=>{
+  const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+  if(map[e.key]){e.preventDefault();manualMove(map[e.key]);}
+});
+
+function initGame(){
+  N=+document.getElementById('gridSize').value||3;
+  const pct=+document.getElementById('dirtPct').value/100;
+  grid=Array.from({length:N},()=>Array.from({length:N},()=>Math.random()<pct));
+  agentR=0;agentC=0;steps=0;cleaned=0;justCleaned=null;
+  aiRunning=false;if(aiTimer){clearInterval(aiTimer);aiTimer=null;}
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('stepBtn').disabled=false;
+  clearLog();log(`Grid ${N}×${N} created with ${countDirty()} dirty cells`,'info');
+  cv.width=cv.height=N*CELL+2;updateStats();render();
+}
+
+function countDirty(){return grid.flat().filter(Boolean).length;}
+
+/* RENDER */
+function render(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const x=c*CELL,y=r*CELL;
+      const dirty=grid[r][c];
+      // Cell BG
+      cx.fillStyle=dirty?'#2a1508':'#0a1e10';cx.fillRect(x,y,CELL,CELL);
+      // Border
+      cx.strokeStyle='rgba(255,64,129,.15)';cx.lineWidth=1;cx.strokeRect(x,y,CELL,CELL);
+      // Dirt particles
+      if(dirty){
+        cx.font='22px serif';cx.textAlign='center';cx.textBaseline='middle';
+        cx.globalAlpha=.6;cx.fillText('💩',x+CELL/2,y+CELL/2);cx.globalAlpha=1;
+      }
+      // Just cleaned flash
+      if(justCleaned&&justCleaned[0]===r&&justCleaned[1]===c){
+        cx.fillStyle='rgba(0,230,118,.25)';cx.fillRect(x,y,CELL,CELL);
+        cx.font='22px serif';cx.textAlign='center';cx.textBaseline='middle';
+        cx.fillText('✨',x+CELL/2,y+CELL/2);
+      }
+    }
+  }
+  // Agent
+  const ax=agentC*CELL,ay=agentR*CELL;
+  cx.shadowBlur=20;cx.shadowColor='#ff4081';
+  cx.font='36px serif';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillText('🤖',ax+CELL/2,ay+CELL/2);
+  cx.shadowBlur=0;
+}
+
+/* PERCEPTION */
+function perceive(){
+  const dirty=grid[agentR][agentC];
+  const emoji=dirty?'💩':'✅';
+  const text=dirty?'DIRTY — CLEAN NOW!':'CLEAN — MOVE ON';
+  document.getElementById('percept').textContent=emoji;
+  document.getElementById('perceptText').textContent=text;
+  return dirty;
+}
+
+/* AGENT STEP */
+function agentStep(){
+  const dirty=perceive();
+  if(dirty){
+    grid[agentR][agentC]=false;
+    justCleaned=[agentR,agentC];cleaned++;steps++;
+    log(`🧹 CLEAN at (${agentR},${agentC})`,'clean');
+    updateStats();render();
+    setTimeout(()=>{justCleaned=null;render();},400);
+    return true;
+  }
+  justCleaned=null;
+  // Movement: simple row-by-row sweep
+  if(agentC<N-1){agentC++;log(`→ MOVE RIGHT to (${agentR},${agentC})`,'move');}
+  else if(agentR<N-1){agentR++;agentC=0;log(`↓ NEXT ROW to (${agentR},${agentC})`,'move');}
+  else{log('✅ All cells visited!','win');return false;}
+  steps++;
+  updateStats();render();
+  return countDirty()>0;
+}
+
+function stepAgent(){if(aiRunning)return;const cont=agentStep();if(!cont||countDirty()===0)checkDone();}
+
+async function runAgent(){
+  if(aiRunning)return;
+  aiRunning=true;
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('sStatus').textContent='Running...';
+  const delay=()=>1700-+document.getElementById('speed').value;
+  let maxSteps=N*N*3;
+  while(countDirty()>0&&maxSteps-->0){
+    const cont=agentStep();
+    await sleep(delay());
+    if(!cont)break;
+  }
+  checkDone();
+  aiRunning=false;document.getElementById('runBtn').disabled=false;
+}
+
+function checkDone(){
+  if(countDirty()===0){
+    log(`🎉 All clean! ${cleaned} cells cleaned in ${steps} steps`,'win');
+    document.getElementById('sStatus').textContent='✅ Done!';
+  } else {
+    document.getElementById('sStatus').textContent='All cells visited';
+  }
+}
+
+function manualMove(dir){
+  if(aiRunning)return;
+  justCleaned=null;
+  const prev=[agentR,agentC];
+  if(dir==='up'&&agentR>0)agentR--;
+  else if(dir==='down'&&agentR<N-1)agentR++;
+  else if(dir==='left'&&agentC>0)agentC--;
+  else if(dir==='right'&&agentC<N-1)agentC++;
+  else{log('❌ Can\'t move that way','info');return;}
+  steps++;
+  const dirty=grid[agentR][agentC];
+  if(dirty){grid[agentR][agentC]=false;cleaned++;justCleaned=[agentR,agentC];log(`🧹 Moved & cleaned (${agentR},${agentC})`,'clean');}
+  else{log(`Moved to (${agentR},${agentC}) — clean`,'move');}
+  updateStats();render();perceive();
+  if(countDirty()===0)checkDone();
+}
+
+// Click to toggle dirt
+cv.addEventListener('click',e=>{
+  if(aiRunning)return;
+  const c=Math.floor(e.offsetX/CELL);const r=Math.floor(e.offsetY/CELL);
+  if(r>=0&&r<N&&c>=0&&c<N){grid[r][c]=!grid[r][c];render();updateStats();}
+});
+
+function updateStats(){
+  document.getElementById('sPos').textContent=`(${agentR},${agentC})`;
+  document.getElementById('sDirty').textContent=countDirty();
+  document.getElementById('sCleaned').textContent=cleaned;
+  document.getElementById('sSteps').textContent=steps;
+  perceive();
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg,type='info'){const d=document.getElementById('log');const el=document.createElement('div');el.className=`log-entry ${type}`;el.textContent=msg;d.appendChild(el);d.scrollTop=d.scrollHeight;}
+function clearLog(){document.getElementById('log').innerHTML='';}
+
+initGame();
+</script>
+</body>
+</html>

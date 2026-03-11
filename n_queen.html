@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>♛ N-Queens — AI Quest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+  :root{--bg:#050510;--accent:#aa00ff;--accent2:#7700bb;--text:#e8eaf6;--dim:#7986cb;--card:rgba(170,0,255,.06)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+  canvas#bg{position:fixed;inset:0;z-index:0;opacity:.35}
+  nav{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid rgba(170,0,255,.15)}
+  nav a{color:var(--dim);text-decoration:none;font-size:.85rem;letter-spacing:2px}
+  nav a:hover{color:var(--accent)}
+  nav span{color:var(--accent);font-family:'Orbitron',monospace;font-size:.9rem}
+  .page{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:30px 24px}
+  h1{font-family:'Orbitron',monospace;font-size:2rem;background:linear-gradient(90deg,#aa00ff,#dd88ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .subtitle{color:var(--dim);font-size:.95rem;letter-spacing:2px;margin-bottom:28px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:26px;align-items:flex-end}
+  label{font-size:.75rem;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+  select,input[type=number]{background:rgba(170,0,255,.1);border:1px solid rgba(170,0,255,.35);color:var(--text);
+    border-radius:8px;padding:8px 14px;font-family:'Rajdhani',sans-serif;font-size:1rem;outline:none;min-width:100px}
+  select option{background:#111}
+  .btn{padding:10px 22px;border-radius:30px;border:1px solid var(--accent)66;background:rgba(170,0,255,.12);
+    color:var(--accent);font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:2px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn:hover{background:rgba(170,0,255,.28);box-shadow:0 0 20px var(--accent)44}
+  .btn.primary{background:rgba(170,0,255,.22)}
+  .btn.danger{border-color:#ff4081;background:rgba(255,64,129,.1);color:#ff4081}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .game-area{display:grid;grid-template-columns:1fr 320px;gap:24px}
+  @media(max-width:800px){.game-area{grid-template-columns:1fr}}
+  .board-wrap{background:var(--card);border:1px solid rgba(170,0,255,.18);border-radius:20px;padding:24px;
+    display:flex;flex-direction:column;align-items:center;gap:18px}
+  canvas#board{border-radius:10px;cursor:pointer}
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid rgba(170,0,255,.14);border-radius:16px;padding:18px}
+  .panel h3{font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .stat-row:last-child{border-bottom:none}
+  .stat-label{font-size:.82rem;color:var(--dim)}
+  .stat-val{font-family:'Orbitron',monospace;font-size:.88rem;color:var(--accent)}
+  .log{height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .log::-webkit-scrollbar{width:4px}
+  .log::-webkit-scrollbar-thumb{background:var(--accent)44;border-radius:2px}
+  .log-entry{font-size:.78rem;padding:5px 8px;border-radius:6px;border-left:2px solid transparent;line-height:1.4}
+  .log-entry.place{border-color:var(--accent);background:rgba(170,0,255,.05);color:#cc88ff}
+  .log-entry.back{border-color:#ff6d00;background:rgba(255,109,0,.05);color:#ff9944}
+  .log-entry.win{border-color:#00e676;background:rgba(0,230,118,.08);color:#00e676}
+  .log-entry.info{border-color:#7986cb;color:var(--dim)}
+  .sol-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .sol-chip{padding:4px 10px;border-radius:20px;border:1px solid var(--accent)44;background:rgba(170,0,255,.1);
+    color:var(--accent);font-size:.72rem;cursor:pointer;transition:all .2s;font-family:'Orbitron',monospace}
+  .sol-chip:hover,.sol-chip.active{background:rgba(170,0,255,.3);border-color:var(--accent)}
+  .speed-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav>
+  <a href="index.html">← HOME</a>
+  <span>/ ♛ N-QUEENS PROBLEM</span>
+</nav>
+<div class="page">
+  <h1>♛ N-Queens Problem</h1>
+  <p class="subtitle">Backtracking Algorithm — Place queens so none attacks another</p>
+
+  <div class="controls">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label>Board Size (N)</label>
+      <input type="number" id="nVal" value="8" min="4" max="12" style="width:90px"/>
+    </div>
+    <button class="btn primary" onclick="initBoard()">⚡ NEW BOARD</button>
+    <button class="btn" id="solveBtn" onclick="solveAI()">🤖 AI SOLVE</button>
+    <button class="btn" id="nextSolBtn" onclick="showNextSolution()" disabled>⏭ NEXT SOLUTION</button>
+    <button class="btn danger" onclick="resetBoard()">↺ RESET</button>
+  </div>
+
+  <div class="game-area">
+    <div class="board-wrap">
+      <canvas id="board"></canvas>
+      <p style="color:var(--dim);font-size:.82rem;letter-spacing:1px">Click a cell to place / remove a queen &nbsp;|&nbsp; Red cells = attacked</p>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h3>📊 Statistics</h3>
+        <div class="stat-row"><span class="stat-label">N (Board Size)</span><span class="stat-val" id="sN">8</span></div>
+        <div class="stat-row"><span class="stat-label">Queens Placed</span><span class="stat-val" id="sQ">0</span></div>
+        <div class="stat-row"><span class="stat-label">Conflicts</span><span class="stat-val" id="sCon">0</span></div>
+        <div class="stat-row"><span class="stat-label">Backtracks</span><span class="stat-val" id="sBT">—</span></div>
+        <div class="stat-row"><span class="stat-label">Total Solutions</span><span class="stat-val" id="sSols">—</span></div>
+        <div class="stat-row"><span class="stat-label">Viewing Solution</span><span class="stat-val" id="sCur">—</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>⚙️ AI Speed</h3>
+        <div class="speed-row">
+          <span class="stat-label">Slow</span>
+          <input type="range" id="speed" min="50" max="1000" value="350" step="50"/>
+          <span class="stat-label">Fast</span>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1">
+        <h3>📜 Backtracking Log</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* BG */
+const bgCv=document.getElementById('bg');const bgCtx=bgCv.getContext('2d');
+let bps=[];
+function bgr(){bgCv.width=innerWidth;bgCv.height=innerHeight;bps=Array.from({length:60},()=>({x:Math.random()*bgCv.width,y:Math.random()*bgCv.height,r:Math.random()*1.5+.3,p:Math.random()*6.28,s:Math.random()*.3+.05}));}
+function bgd(){bgCtx.clearRect(0,0,bgCv.width,bgCv.height);bps.forEach(p=>{p.p+=p.s*.02;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);bgCtx.fillStyle=`rgba(170,0,255,${.3+.3*Math.sin(p.p)})`;bgCtx.fill();});requestAnimationFrame(bgd);}
+bgr();window.addEventListener('resize',bgr);bgd();
+
+/* STATE */
+let N=8, queens=[], solutions=[], solIdx=0, backtracks=0;
+let aiRunning=false, aiTimer=null, animQueens=[], attackedCells=new Set();
+const bv=document.getElementById('board');
+const bc=bv.getContext('2d');
+const CELL=()=>Math.min(56,Math.floor((Math.min(window.innerWidth*.55,520)-20)/N));
+
+function initBoard(){
+  N=Math.min(12,Math.max(4,+document.getElementById('nVal').value||8));
+  queens=[];solutions=[];solIdx=0;backtracks=0;attackedCells=new Set();
+  if(aiTimer){clearInterval(aiTimer);aiTimer=null;aiRunning=false;}
+  document.getElementById('solveBtn').disabled=false;
+  document.getElementById('nextSolBtn').disabled=true;
+  clearLog();log(`Board set to ${N}×${N}`,'info');
+  updateStats();resize();drawBoard();
+}
+function resetBoard(){queens=[];attackedCells=new Set();updateStats();drawBoard();}
+
+function resize(){
+  const cs=CELL();bv.width=bv.height=cs*N+2;
+}
+
+/* CLICK TO PLACE */
+bv.addEventListener('click',e=>{
+  if(aiRunning)return;
+  const cs=CELL();
+  const r=Math.floor(e.offsetY/cs);
+  const c=Math.floor(e.offsetX/cs);
+  if(r<0||r>=N||c<0||c>=N)return;
+  if(queens[r]===c){delete queens[r];} // remove
+  else{queens[r]=c;}
+  attackedCells=computeAttacked();
+  updateStats();drawBoard();
+});
+
+function computeAttacked(){
+  const s=new Set();
+  const qs=Object.entries(queens);
+  for(let i=0;i<qs.length;i++){
+    const [r1,c1]=qs[i].map(Number);
+    for(let j=i+1;j<qs.length;j++){
+      const [r2,c2]=qs[j].map(Number);
+      if(c1===c2||Math.abs(r1-r2)===Math.abs(c1-c2)){
+        s.add(`${r1},${c1}`);s.add(`${r2},${c2}`);
+      }
+    }
+  }
+  return s;
+}
+
+function countConflicts(){
+  return attackedCells.size/2;
+}
+
+function updateStats(){
+  document.getElementById('sN').textContent=N;
+  document.getElementById('sQ').textContent=Object.keys(queens).length;
+  document.getElementById('sCon').textContent=countConflicts();
+  document.getElementById('sBT').textContent=backtracks||'—';
+  document.getElementById('sSols').textContent=solutions.length||'—';
+  document.getElementById('sCur').textContent=solutions.length?`${solIdx+1}/${solutions.length}`:'—';
+}
+
+/* DRAW */
+function drawBoard(){
+  const cs=CELL();
+  bc.clearRect(0,0,bv.width,bv.height);
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const key=`${r},${c}`;
+      const light=(r+c)%2===0;
+      let fill=light?'#1a1a3a':'#111128';
+      if(attackedCells.has(key))fill=light?'#3a1020':'#2a0818';
+      bc.fillStyle=fill;bc.fillRect(c*cs,r*cs,cs,cs);
+      // grid border
+      bc.strokeStyle='rgba(170,0,255,.15)';bc.lineWidth=.5;bc.strokeRect(c*cs,r*cs,cs,cs);
+    }
+  }
+  // Queens
+  Object.entries(queens).forEach(([r,c])=>{
+    r=+r;c=+c;
+    const key=`${r},${c}`;
+    const attacked=attackedCells.has(key);
+    const cx2=c*cs+cs/2, cy=r*cs+cs/2, rad=cs*.35;
+    bc.shadowBlur=18;bc.shadowColor=attacked?'#ff4081':'#aa00ff';
+    bc.font=`bold ${cs*.6}px serif`;bc.textAlign='center';bc.textBaseline='middle';
+    bc.fillStyle=attacked?'#ff4081':'#dd88ff';
+    bc.fillText('♛',cx2,cy+1);
+    bc.shadowBlur=0;
+  });
+}
+
+/* BACKTRACKING SOLVER */
+function findAllSolutions(n){
+  const sols=[];let bt=0;
+  function bt_solve(row,cols,diag1,diag2,sol){
+    if(row===n){sols.push([...sol]);return;}
+    for(let c=0;c<n;c++){
+      const d1=row-c, d2=row+c;
+      if(!cols.has(c)&&!diag1.has(d1)&&!diag2.has(d2)){
+        cols.add(c);diag1.add(d1);diag2.add(d2);sol.push(c);
+        bt_solve(row+1,cols,diag1,diag2,sol);
+        cols.delete(c);diag1.delete(d1);diag2.delete(d2);sol.pop();bt++;
+      }
+    }
+  }
+  bt_solve(0,new Set(),new Set(),new Set(),[]);
+  backtracks=bt;
+  return sols;
+}
+
+async function solveAI(){
+  if(aiRunning)return;
+  aiRunning=true;
+  document.getElementById('solveBtn').disabled=true;
+  queens={};attackedCells=new Set();
+  log(`🤖 Running backtracking on ${N}×${N} board...`,'info');
+  drawBoard();
+  // Animate step-by-step first solution
+  const delay=()=>1100-+document.getElementById('speed').value;
+  let col=new Set(),d1=new Set(),d2=new Set();
+  const firstSol=[];
+  async function animate(row){
+    if(row===N){return true;}
+    for(let c=0;c<N;c++){
+      const dv1=row-c,dv2=row+c;
+      if(col.has(c)||d1.has(dv1)||d2.has(dv2)){continue;}
+      queens[row]=c;attackedCells=computeAttacked();updateStats();drawBoard();
+      log(`Row ${row}: Try col ${c}`,'place');
+      await sleep(delay());
+      col.add(c);d1.add(dv1);d2.add(dv2);firstSol.push(c);
+      if(await animate(row+1))return true;
+      // Backtrack
+      delete queens[row];attackedCells=computeAttacked();updateStats();drawBoard();
+      log(`↩ Backtrack from row ${row} col ${c}`,'back');
+      await sleep(delay()*.6);
+      col.delete(c);d1.delete(dv1);d2.delete(dv2);firstSol.pop();backtracks++;
+    }
+    return false;
+  }
+  await animate(0);
+  // Find all solutions silently
+  solutions=findAllSolutions(N);
+  log(`✅ Found ${solutions.length} solutions! Backtracks: ${backtracks}`,'win');
+  solIdx=0;showSolution(0);
+  document.getElementById('nextSolBtn').disabled=false;
+  aiRunning=false;document.getElementById('solveBtn').disabled=false;
+  updateStats();
+}
+
+function showSolution(i){
+  queens={};solutions[i].forEach((c,r)=>{queens[r]=c;});
+  attackedCells=computeAttacked();drawBoard();updateStats();
+}
+function showNextSolution(){
+  if(!solutions.length)return;
+  solIdx=(solIdx+1)%solutions.length;
+  showSolution(solIdx);updateStats();
+  log(`Showing solution ${solIdx+1}/${solutions.length}`,'info');
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg,type='info'){
+  const d=document.getElementById('log');
+  const el=document.createElement('div');el.className=`log-entry ${type}`;el.textContent=msg;d.appendChild(el);d.scrollTop=d.scrollHeight;
+}
+function clearLog(){document.getElementById('log').innerHTML='';}
+
+initBoard();
+</script>
+</body>
+</html>

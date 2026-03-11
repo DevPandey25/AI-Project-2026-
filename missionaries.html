@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>⛵ Monks & Demons — AI Quest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+  :root{--bg:#050510;--accent:#00e676;--text:#e8eaf6;--dim:#7986cb;--card:rgba(0,230,118,.05)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+  canvas#bg{position:fixed;inset:0;z-index:0;opacity:.3}
+  nav{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid rgba(0,230,118,.15)}
+  nav a{color:var(--dim);text-decoration:none;font-size:.85rem;letter-spacing:2px}nav a:hover{color:var(--accent)}
+  nav span{color:var(--accent);font-family:'Orbitron',monospace;font-size:.9rem}
+  .page{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:30px 24px}
+  h1{font-family:'Orbitron',monospace;font-size:2rem;background:linear-gradient(90deg,#00e676,#88ffcc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .subtitle{color:var(--dim);font-size:.95rem;letter-spacing:2px;margin-bottom:28px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:26px;align-items:center}
+  .btn{padding:10px 22px;border-radius:30px;border:1px solid var(--accent)66;background:rgba(0,230,118,.1);
+    color:var(--accent);font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:2px;cursor:pointer;transition:all .2s}
+  .btn:hover{background:rgba(0,230,118,.25);box-shadow:0 0 20px var(--accent)44}
+  .btn.primary{background:rgba(0,230,118,.2)}
+  .btn.danger{border-color:#ff4081;background:rgba(255,64,129,.1);color:#ff4081}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .game-area{display:grid;grid-template-columns:1fr 310px;gap:24px}
+  @media(max-width:800px){.game-area{grid-template-columns:1fr}}
+
+  /* RIVER SCENE */
+  .scene{background:var(--card);border:1px solid rgba(0,230,118,.18);border-radius:20px;padding:20px;
+    display:flex;flex-direction:column;gap:16px}
+  canvas#river{border-radius:12px;width:100%;max-width:660px;display:block;margin:0 auto}
+
+  /* MOVE BUTTONS */
+  .move-panel{background:rgba(0,0,0,.2);border:1px solid rgba(0,230,118,.12);border-radius:14px;padding:14px}
+  .move-panel h4{font-family:'Orbitron',monospace;font-size:.72rem;color:var(--accent);letter-spacing:2px;margin-bottom:10px}
+  .move-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mv-btn{padding:9px 6px;border-radius:10px;border:1px solid rgba(0,230,118,.25);background:rgba(0,230,118,.06);
+    color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.82rem;cursor:pointer;transition:all .2s;text-align:center;line-height:1.3}
+  .mv-btn:hover{background:rgba(0,230,118,.2);border-color:var(--accent);color:var(--accent)}
+  .mv-btn:disabled{opacity:.3;cursor:not-allowed}
+
+  /* SIDE */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid rgba(0,230,118,.14);border-radius:16px;padding:18px}
+  .panel h3{font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .stat-row:last-child{border-bottom:none}
+  .stat-label{font-size:.82rem;color:var(--dim)}
+  .stat-val{font-family:'Orbitron',monospace;font-size:.88rem;color:var(--accent)}
+  .log{height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .log::-webkit-scrollbar{width:4px}
+  .log::-webkit-scrollbar-thumb{background:var(--accent)44;border-radius:2px}
+  .log-entry{font-size:.78rem;padding:5px 8px;border-radius:6px;border-left:2px solid transparent}
+  .log-entry.move{border-color:var(--accent);background:rgba(0,230,118,.05);color:#88ffcc}
+  .log-entry.ai{border-color:#aa00ff;color:#cc88ff}
+  .log-entry.win{border-color:#00e676;background:rgba(0,230,118,.1);color:#00e676}
+  .log-entry.error{border-color:#ff4081;color:#ff8aab}
+  .log-entry.info{border-color:var(--dim);color:var(--dim)}
+  .speed-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav><a href="index.html">← HOME</a><span>/ ⛵ MONKS &amp; DEMONS RIVER CROSSING</span></nav>
+<div class="page">
+  <h1>⛵ Monks &amp; Demons</h1>
+  <p class="subtitle">BFS Constraint Search — Get everyone across safely!</p>
+
+  <div class="controls">
+    <button class="btn primary" onclick="initGame()">⚡ NEW GAME</button>
+    <button class="btn" id="solveBtn" onclick="solveAI()">🤖 AI SOLVE</button>
+    <button class="btn danger" onclick="initGame()">↺ RESET</button>
+    <div class="speed-row" style="min-width:200px">
+      <span style="font-size:.75rem;color:var(--dim)">Speed:</span>
+      <input type="range" id="speed" min="300" max="2000" value="1000" step="100"/>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="scene">
+      <canvas id="river" width="660" height="280"></canvas>
+
+      <div class="move-panel">
+        <h4>🚣 CHOOSE WHO CROSSES (boat moves toward opposite bank)</h4>
+        <div class="move-grid" id="moveGrid"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h3>📊 State</h3>
+        <div class="stat-row"><span class="stat-label">Left Bank 🧘</span><span class="stat-val" id="sML">3M 3D</span></div>
+        <div class="stat-row"><span class="stat-label">Right Bank 🏝</span><span class="stat-val" id="sMR">0M 0D</span></div>
+        <div class="stat-row"><span class="stat-label">Boat Side</span><span class="stat-val" id="sBoat">LEFT</span></div>
+        <div class="stat-row"><span class="stat-label">Moves</span><span class="stat-val" id="sMoves">0</span></div>
+        <div class="stat-row"><span class="stat-label">BFS States</span><span class="stat-val" id="sBFS">—</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>📜 Log</h3>
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="panel">
+        <h3>📖 Rules</h3>
+        <p style="font-size:.8rem;color:var(--dim);line-height:1.7">
+          🧘 <b style="color:#88ffcc">Monk</b> = Missionary<br/>
+          😈 <b style="color:#ff8aab">Demon</b> = Cannibal<br/><br/>
+          ⚠️ Demons must never outnumber Monks on either bank (if Monks &gt; 0).<br/><br/>
+          🚤 Boat carries 1 or 2 people.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* BG */
+const bgCv=document.getElementById('bg');const bgCtx=bgCv.getContext('2d');
+(function bgr(){bgCv.width=innerWidth;bgCv.height=innerHeight;})();
+(function bgd(){bgCtx.clearRect(0,0,bgCv.width,bgCv.height);requestAnimationFrame(bgd);})();
+
+/* STATE: [leftMonks, leftCannibals, boatSide(0=left,1=right)] */
+let state=[3,3,0], moves=0, aiRunning=false, aiTimer=null;
+const cv=document.getElementById('river');
+const cx=cv.getContext('2d');
+
+const MOVES=[[1,0],[2,0],[0,1],[0,2],[1,1]]; // (monks,cannibals) to move
+
+function valid([lm,lc,boat]){
+  const rm=3-lm,rc=3-lc;
+  if(lm<0||lc<0||rm<0||rc<0)return false;
+  if(lm>0&&lc>lm)return false;
+  if(rm>0&&rc>rm)return false;
+  return true;
+}
+
+function initGame(){
+  state=[3,3,0];moves=0;aiRunning=false;
+  if(aiTimer){clearInterval(aiTimer);aiTimer=null;}
+  document.getElementById('solveBtn').disabled=false;
+  clearLog();log('New game — move all Monks & Demons to the right bank!','info');
+  updateUI();render();buildMoveButtons();
+}
+
+function buildMoveButtons(){
+  const g=document.getElementById('moveGrid');g.innerHTML='';
+  const labels=[['1 Monk','🧘'],['2 Monks','🧘🧘'],['1 Demon','😈'],['2 Demons','😈😈'],['1 Monk + 1 Demon','🧘😈']];
+  MOVES.forEach(([m,c],i)=>{
+    const b=document.createElement('button');b.className='mv-btn';
+    b.innerHTML=labels[i][1]+'<br/><span style="font-size:.7rem;opacity:.7">'+labels[i][0]+'</span>';
+    b.onclick=()=>doMove(m,c);
+    b.id=`mvbtn${i}`;g.appendChild(b);
+  });
+}
+
+function doMove(m,c){
+  if(aiRunning)return;
+  const [lm,lc,boat]=state;
+  let ns;
+  if(boat===0){
+    ns=[lm-m,lc-c,1];
+    log(`⛵ ${m} Monk(s) + ${c} Demon(s) cross RIGHT`,'move');
+  } else {
+    ns=[lm+m,lc+c,0];
+    log(`⛵ ${m} Monk(s) + ${c} Demon(s) return LEFT`,'move');
+  }
+  if(!valid(ns)){log('❌ Invalid! Demons would outnumber Monks!','error');return;}
+  state=ns;moves++;
+  updateUI();animateBoat(()=>{render();buildMoveButtons();checkWin();});
+}
+
+function checkWin(){
+  if(state[0]===0&&state[1]===0&&state[2]===1){
+    log('🎉 All Monks & Demons safely crossed!','win');
+  }
+}
+
+/* BFS */
+function bfsSolve(){
+  const key=s=>s.join(',');
+  const start=[3,3,0];
+  const queue=[start];
+  const parent={[key(start)]:null};
+  const visited=new Set([key(start)]);
+  while(queue.length){
+    const cur=queue.shift();
+    const [lm,lc,boat]=cur;
+    if(lm===0&&lc===0&&boat===1){
+      const path=[];let k=key(cur);
+      while(parent[k]!==null){path.unshift(k.split(',').map(Number));k=key(parent[k]);}
+      path.unshift(start);
+      return{path,explored:visited.size};
+    }
+    for(const [m,c] of MOVES){
+      let ns;
+      if(boat===0)ns=[lm-m,lc-c,1];
+      else ns=[lm+m,lc+c,0];
+      const nk=key(ns);
+      if(!visited.has(nk)&&valid(ns)){
+        visited.add(nk);parent[nk]=cur;queue.push(ns);
+      }
+    }
+  }
+  return null;
+}
+
+async function solveAI(){
+  if(aiRunning)return;
+  aiRunning=true;
+  document.getElementById('solveBtn').disabled=true;
+  state=[3,3,0];moves=0;clearLog();
+  const res=bfsSolve();
+  if(!res){log('No solution found','error');aiRunning=false;return;}
+  document.getElementById('sBFS').textContent=res.explored;
+  log(`🤖 BFS solution: ${res.path.length-1} moves, ${res.explored} states`,'ai');
+  const delay=()=>2200-+document.getElementById('speed').value;
+  for(let i=1;i<res.path.length;i++){
+    if(!aiRunning)break;
+    const prev=res.path[i-1];const cur=res.path[i];
+    const dm=Math.abs(cur[0]-prev[0]),dc=Math.abs(cur[1]-prev[1]);
+    const dir=prev[2]===0?'RIGHT':'LEFT';
+    log(`Step ${i}: ${dm}🧘 ${dc}😈 → ${dir}`,'ai');
+    state=cur;moves++;
+    updateUI();
+    await new Promise(r=>{animateBoat(r);});
+    render();buildMoveButtons();
+    checkWin();
+    await sleep(delay());
+  }
+  aiRunning=false;document.getElementById('solveBtn').disabled=false;
+}
+
+/* ANIMATION */
+let boatX=80, boatTargetX=80, boatAnim=null;
+function animateBoat(cb){
+  const target=state[2]===0?80:cv.width-130;
+  const start=boatX;
+  const dur=600;const t0=Date.now();
+  function frame(){
+    const p=Math.min(1,(Date.now()-t0)/dur);
+    const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    boatX=start+(target-start)*ease;
+    render();
+    if(p<1)requestAnimationFrame(frame);
+    else{boatX=target;render();if(cb)cb();}
+  }
+  requestAnimationFrame(frame);
+}
+
+function updateUI(){
+  const [lm,lc,boat]=state;
+  const rm=3-lm,rc=3-lc;
+  document.getElementById('sML').textContent=`${lm}M ${lc}D`;
+  document.getElementById('sMR').textContent=`${rm}M ${rc}D`;
+  document.getElementById('sBoat').textContent=boat===0?'LEFT':'RIGHT';
+  document.getElementById('sMoves').textContent=moves;
+}
+
+/* RENDER */
+function render(){
+  const W=cv.width,H=cv.height;
+  cx.clearRect(0,0,W,H);
+  // Sky/land BG
+  cx.fillStyle='#0a1a2a';cx.fillRect(0,0,W,H);
+  // Left bank
+  const gg=cx.createLinearGradient(0,0,160,0);
+  gg.addColorStop(0,'#1a3a1a');gg.addColorStop(1,'#0d2010');
+  cx.fillStyle=gg;cx.fillRect(0,0,160,H);
+  // Right bank
+  const gg2=cx.createLinearGradient(W-160,0,W,0);
+  gg2.addColorStop(0,'#0d2010');gg2.addColorStop(1,'#1a3a1a');
+  cx.fillStyle=gg2;cx.fillRect(W-160,0,160,H);
+  // River
+  cx.fillStyle='#051828';cx.fillRect(160,0,W-320,H);
+  // Ripples
+  for(let i=0;i<5;i++){
+    const ry=50+i*45;
+    cx.strokeStyle='rgba(0,230,118,.06)';cx.lineWidth=1;
+    cx.beginPath();cx.moveTo(170,ry);cx.lineTo(W-170,ry);cx.stroke();
+  }
+  // Bank labels
+  cx.font='bold 12px Orbitron';cx.fillStyle='#00e676';cx.textAlign='center';
+  cx.fillText('LEFT BANK',80,H-12);cx.fillText('RIGHT BANK',W-80,H-12);
+  // Figures left bank
+  drawFigures(cx,state[0],state[1],50,10,140,'left');
+  // Figures right bank
+  drawFigures(cx,3-state[0],3-state[1],W-150,10,W-20,'right');
+  // Boat
+  drawBoat(cx,boatX,H/2-10,state[2]===0);
+}
+
+function drawFigures(cx,monks,cannibals,x1,y1,x2,side){
+  const all=[];
+  for(let i=0;i<monks;i++)all.push({type:'monk'});
+  for(let i=0;i<cannibals;i++)all.push({type:'demon'});
+  const w=(x2-x1);
+  all.forEach((f,i)=>{
+    const fx=x1+20+(i%(Math.ceil(all.length/2)))*22;
+    const fy=y1+20+(Math.floor(i/(Math.ceil(all.length/2))))*60;
+    cx.font='28px serif';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText(f.type==='monk'?'🧘':'😈',fx,fy+30);
+  });
+}
+
+function drawBoat(cx,bx,by,facingRight){
+  // Boat hull
+  cx.beginPath();cx.ellipse(bx+25,by+18,30,12,0,0,Math.PI);
+  cx.strokeStyle='#00e676';cx.lineWidth=2.5;cx.stroke();
+  cx.fillStyle='rgba(0,230,118,.12)';cx.fill();
+  // Mast
+  cx.beginPath();cx.moveTo(bx+25,by+6);cx.lineTo(bx+25,by-24);
+  cx.strokeStyle='#00e676';cx.lineWidth=1.5;cx.stroke();
+  // Sail
+  cx.beginPath();cx.moveTo(bx+25,by-22);
+  cx.lineTo(bx+(facingRight?45:5),by-8);
+  cx.lineTo(bx+25,by+4);cx.closePath();
+  cx.fillStyle='rgba(0,230,118,.25)';cx.fill();
+  cx.strokeStyle='#00e676aa';cx.lineWidth=1;cx.stroke();
+  // Arrow direction
+  cx.font='16px serif';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillText(facingRight?'→':'←',bx+25,by+40);
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg,type='info'){const d=document.getElementById('log');const el=document.createElement('div');el.className=`log-entry ${type}`;el.textContent=msg;d.appendChild(el);d.scrollTop=d.scrollHeight;}
+function clearLog(){document.getElementById('log').innerHTML='';}
+
+initGame();
+</script>
+</body>
+</html>

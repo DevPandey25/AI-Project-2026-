@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>🧩 8-Puzzle — AI Quest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+  :root{--bg:#050510;--accent:#ff6d00;--text:#e8eaf6;--dim:#7986cb;--card:rgba(255,109,0,.06)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+  canvas#bg{position:fixed;inset:0;z-index:0;opacity:.3}
+  nav{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid rgba(255,109,0,.15)}
+  nav a{color:var(--dim);text-decoration:none;font-size:.85rem;letter-spacing:2px}
+  nav a:hover{color:var(--accent)}nav span{color:var(--accent);font-family:'Orbitron',monospace;font-size:.9rem}
+  .page{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:30px 24px}
+  h1{font-family:'Orbitron',monospace;font-size:2rem;background:linear-gradient(90deg,#ff6d00,#ffbb00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .subtitle{color:var(--dim);font-size:.95rem;letter-spacing:2px;margin-bottom:28px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:26px;align-items:center}
+  .btn{padding:10px 22px;border-radius:30px;border:1px solid var(--accent)66;background:rgba(255,109,0,.12);
+    color:var(--accent);font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:2px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn:hover{background:rgba(255,109,0,.28);box-shadow:0 0 20px var(--accent)44}
+  .btn.primary{background:rgba(255,109,0,.22)}
+  .btn.danger{border-color:#ff4081;background:rgba(255,64,129,.1);color:#ff4081}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .game-area{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+  @media(max-width:750px){.game-area{grid-template-columns:1fr}}
+  .puzzle-wrap{background:var(--card);border:1px solid rgba(255,109,0,.18);border-radius:20px;padding:28px;display:inline-block}
+  .puzzle-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:270px;height:270px}
+  .tile{display:flex;align-items:center;justify-content:center;border-radius:14px;
+    font-family:'Orbitron',monospace;font-size:1.8rem;font-weight:900;cursor:pointer;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .2s;
+    user-select:none;position:relative}
+  .tile.num{background:linear-gradient(135deg,rgba(255,109,0,.25),rgba(255,109,0,.1));
+    border:1px solid rgba(255,109,0,.5);color:#fff;
+    box-shadow:0 4px 15px rgba(255,109,0,.2),inset 0 1px 0 rgba(255,255,255,.1)}
+  .tile.num:hover{transform:scale(1.06);box-shadow:0 8px 25px rgba(255,109,0,.4)}
+  .tile.num.correct{background:linear-gradient(135deg,rgba(0,230,118,.25),rgba(0,230,118,.1));
+    border-color:rgba(0,230,118,.5);box-shadow:0 4px 15px rgba(0,230,118,.2)}
+  .tile.num.moving{transform:scale(1.12);box-shadow:0 0 30px var(--accent);z-index:10}
+  .tile.empty{background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.1)}
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid rgba(255,109,0,.14);border-radius:16px;padding:18px}
+  .panel h3{font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .stat-row:last-child{border-bottom:none}
+  .stat-label{font-size:.82rem;color:var(--dim)}
+  .stat-val{font-family:'Orbitron',monospace;font-size:.88rem;color:var(--accent)}
+  .log{height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .log::-webkit-scrollbar{width:4px}
+  .log::-webkit-scrollbar-thumb{background:var(--accent)44;border-radius:2px}
+  .log-entry{font-size:.78rem;padding:5px 8px;border-radius:6px;border-left:2px solid transparent}
+  .log-entry.move{border-color:var(--accent);background:rgba(255,109,0,.06);color:#ffaa55}
+  .log-entry.ai{border-color:#aa00ff;background:rgba(170,0,255,.06);color:#cc88ff}
+  .log-entry.win{border-color:#00e676;background:rgba(0,230,118,.08);color:#00e676}
+  .log-entry.info{border-color:var(--dim);color:var(--dim)}
+  .speed-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .goal-display{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:90px}
+  .goal-cell{background:rgba(255,109,0,.1);border:1px solid rgba(255,109,0,.3);border-radius:6px;
+    height:24px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-family:'Orbitron',monospace;color:var(--accent)}
+  #winBanner{display:none;background:linear-gradient(135deg,rgba(0,230,118,.15),rgba(0,230,118,.05));
+    border:1px solid rgba(0,230,118,.4);border-radius:14px;padding:16px;text-align:center;margin-top:12px}
+  #winBanner.show{display:block}
+  #winBanner h2{font-family:'Orbitron',monospace;color:#00e676;font-size:1.3rem;margin-bottom:6px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav>
+  <a href="index.html">← HOME</a>
+  <span>/ 🧩 8-PUZZLE PROBLEM</span>
+</nav>
+<div class="page">
+  <h1>🧩 8-Puzzle Problem</h1>
+  <p class="subtitle">A* Search with Manhattan Distance Heuristic — Find the optimal solution</p>
+
+  <div class="controls">
+    <button class="btn primary" onclick="shufflePuzzle()">🔀 SHUFFLE</button>
+    <button class="btn" id="solveBtn" onclick="solveAI()">🤖 A* SOLVE</button>
+    <button class="btn" onclick="showGoalState()">🎯 SHOW GOAL</button>
+    <button class="btn danger" onclick="resetPuzzle()">↺ RESET</button>
+    <div class="speed-row" style="min-width:200px">
+      <span style="font-size:.75rem;color:var(--dim)">Speed:</span>
+      <input type="range" id="speed" min="100" max="1500" value="600" step="100"/>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div>
+      <div class="puzzle-wrap">
+        <div class="puzzle-grid" id="puzzleGrid"></div>
+      </div>
+      <div id="winBanner">
+        <h2>🎉 SOLVED!</h2>
+        <p id="winMsg" style="color:#aaa;font-size:.9rem"></p>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h3>📊 Statistics</h3>
+        <div class="stat-row"><span class="stat-label">Moves Made</span><span class="stat-val" id="sMoves">0</span></div>
+        <div class="stat-row"><span class="stat-label">Manhattan Dist</span><span class="stat-val" id="sMD">—</span></div>
+        <div class="stat-row"><span class="stat-label">A* Nodes Explored</span><span class="stat-val" id="sNodes">—</span></div>
+        <div class="stat-row"><span class="stat-label">Optimal Path Length</span><span class="stat-val" id="sPath">—</span></div>
+        <div class="stat-row"><span class="stat-label">Status</span><span class="stat-val" id="sStatus">Ready</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>🎯 Goal State</h3>
+        <div class="goal-display">
+          <div class="goal-cell">1</div><div class="goal-cell">2</div><div class="goal-cell">3</div>
+          <div class="goal-cell">4</div><div class="goal-cell">5</div><div class="goal-cell">6</div>
+          <div class="goal-cell">7</div><div class="goal-cell">8</div><div class="goal-cell" style="opacity:.3">_</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>📜 Move History</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* BG */
+const bgCv=document.getElementById('bg');const bgCtx=bgCv.getContext('2d');
+let bps=[];
+(function bgr(){bgCv.width=innerWidth;bgCv.height=innerHeight;bps=Array.from({length:60},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.5+.3,p:Math.random()*6.28,s:Math.random()*.3+.05}));})();
+(function bgd(){bgCtx.clearRect(0,0,bgCv.width,bgCv.height);bps.forEach(p=>{p.p+=p.s*.015;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);bgCtx.fillStyle=`rgba(255,109,0,${.25+.25*Math.sin(p.p)})`;bgCtx.fill();});requestAnimationFrame(bgd);})();
+
+/* PUZZLE STATE */
+const GOAL=[1,2,3,4,5,6,7,8,0];
+let board=[...GOAL], moves=0, aiRunning=false;
+
+function solvable(b){
+  let inv=0;const f=b.filter(x=>x!==0);
+  for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(f[i]>f[j])inv++;
+  return inv%2===0;
+}
+
+function shufflePuzzle(){
+  do{
+    board=[1,2,3,4,5,6,7,8,0];
+    for(let i=board.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[board[i],board[j]]=[board[j],board[i]];}
+  }while(!solvable(board)||arrEq(board,GOAL));
+  moves=0;aiRunning=false;
+  document.getElementById('winBanner').classList.remove('show');
+  document.getElementById('solveBtn').disabled=false;
+  clearLog();log('Puzzle shuffled — make your moves!','info');
+  render();updateStats();
+}
+
+function resetPuzzle(){
+  board=[...GOAL];moves=0;aiRunning=false;
+  document.getElementById('winBanner').classList.remove('show');
+  document.getElementById('solveBtn').disabled=false;
+  clearLog();log('Board reset to goal state','info');
+  render();updateStats();
+}
+
+function showGoalState(){
+  board=[...GOAL];moves=0;render();updateStats();
+  log('Showing goal state','info');
+}
+
+/* RENDER */
+function render(movingIdx=-1){
+  const grid=document.getElementById('puzzleGrid');
+  grid.innerHTML='';
+  board.forEach((val,i)=>{
+    const tile=document.createElement('div');
+    if(val===0){
+      tile.className='tile empty';
+    } else {
+      tile.className='tile num'+(val===GOAL[i]?' correct':'')+(i===movingIdx?' moving':'');
+      tile.textContent=val;
+      tile.addEventListener('click',()=>tryMove(i));
+    }
+    grid.appendChild(tile);
+  });
+  updateStats();
+}
+
+function tryMove(idx){
+  if(aiRunning)return;
+  const blank=board.indexOf(0);
+  const r=Math.floor(idx/3),c=idx%3;
+  const br=Math.floor(blank/3),bc=blank%3;
+  if(Math.abs(r-br)+Math.abs(c-bc)!==1)return;
+  [board[blank],board[idx]]=[board[idx],board[blank]];
+  moves++;
+  log(`Move tile ${board[blank]} → position ${blank+1}`,'move');
+  render(blank);
+  if(arrEq(board,GOAL))onWin();
+}
+
+function onWin(){
+  log('🎉 PUZZLE SOLVED!','win');
+  document.getElementById('winBanner').classList.add('show');
+  document.getElementById('winMsg').textContent=`Solved in ${moves} moves!`;
+}
+
+/* A* SOLVER */
+function manhattan(b){
+  let d=0;
+  b.forEach((v,i)=>{if(v===0)return;const ti=GOAL.indexOf(v);d+=Math.abs(Math.floor(i/3)-Math.floor(ti/3))+Math.abs(i%3-ti%3);});
+  return d;
+}
+
+function astar(start){
+  const key=b=>b.join(',');
+  const open=new Map();
+  const g={};const f={};const parent={};
+  const sk=key(start);
+  g[sk]=0;f[sk]=manhattan(start);
+  open.set(sk,start);
+  let explored=0;
+  while(open.size){
+    // Get node with lowest f
+    let cur=null,curKey=null,best=Infinity;
+    open.forEach((b,k)=>{if(f[k]<best){best=f[k];curKey=k;cur=b;}});
+    open.delete(curKey);explored++;
+    if(arrEq(cur,GOAL)){
+      // reconstruct
+      const path=[];let k=curKey;
+      while(parent[k]!==undefined){const [pk,move]=parent[k];path.unshift(move);k=pk;}
+      return{path,explored};
+    }
+    if(explored>50000)return null; // safety
+    const blank=cur.indexOf(0);
+    const r=Math.floor(blank/3),c=blank%3;
+    const moves2=[];
+    if(r>0)moves2.push(blank-3);if(r<2)moves2.push(blank+3);
+    if(c>0)moves2.push(blank-1);if(c<2)moves2.push(blank+1);
+    for(const ni of moves2){
+      const nb=[...cur];[nb[blank],nb[ni]]=[nb[ni],nb[blank]];
+      const nk=key(nb);
+      const ng=g[curKey]+1;
+      if(g[nk]===undefined||ng<g[nk]){
+        g[nk]=ng;f[nk]=ng+manhattan(nb);
+        parent[nk]=[curKey,ni];
+        open.set(nk,nb);
+      }
+    }
+  }
+  return null;
+}
+
+async function solveAI(){
+  if(aiRunning)return;
+  aiRunning=true;
+  document.getElementById('solveBtn').disabled=true;
+  document.getElementById('sStatus').textContent='Solving...';
+  log('🤖 A* search running...','ai');
+  await sleep(50);
+  const res=astar([...board]);
+  if(!res){log('❌ No solution found (puzzle may be unsolvable)','info');aiRunning=false;document.getElementById('solveBtn').disabled=false;return;}
+  document.getElementById('sNodes').textContent=res.explored;
+  document.getElementById('sPath').textContent=res.path.length;
+  log(`A* found solution: ${res.path.length} moves, ${res.explored} nodes explored`,'ai');
+  const delay=()=>1700-+document.getElementById('speed').value;
+  for(let i=0;i<res.path.length;i++){
+    if(!aiRunning)break;
+    const ni=res.path[i];
+    const blank=board.indexOf(0);
+    const tile=board[ni];
+    [board[blank],board[ni]]=[board[ni],board[blank]];
+    moves++;
+    log(`Step ${i+1}/${res.path.length}: Move tile ${tile}`,'ai');
+    render(blank);
+    await sleep(delay());
+  }
+  if(arrEq(board,GOAL))onWin();
+  aiRunning=false;document.getElementById('solveBtn').disabled=false;
+  document.getElementById('sStatus').textContent='Done';
+}
+
+function updateStats(){
+  document.getElementById('sMoves').textContent=moves;
+  document.getElementById('sMD').textContent=manhattan(board);
+  document.getElementById('sStatus').textContent=arrEq(board,GOAL)?'✅ Solved':'Playing';
+}
+function arrEq(a,b){return a.every((v,i)=>v===b[i]);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg,type='info'){
+  const d=document.getElementById('log');
+  const el=document.createElement('div');el.className=`log-entry ${type}`;el.textContent=msg;d.appendChild(el);d.scrollTop=d.scrollHeight;
+}
+function clearLog(){document.getElementById('log').innerHTML='';}
+
+shufflePuzzle();
+</script>
+</body>
+</html>
